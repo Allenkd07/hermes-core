@@ -1,0 +1,16 @@
+# TensorZero functions of the example pack (merged into the gateway config by
+# scripts/build_tensorzero_config.py). Models are defined in the root tensorzero.toml.
+
+[functions.example_team]
+type = "chat"
+
+[functions.example_team.variants.nvidia]
+type = "chat_completion"
+model = "primary_llm"
+
+[functions.example_assistant]
+type = "chat"
+
+[functions.example_assistant.variants.nvidia]
+type = "chat_completion"
+model = "primary_llm"

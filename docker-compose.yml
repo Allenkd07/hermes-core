@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+
+  # ── ClickHouse (TensorZero observability store) ──────────────────────────────
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    environment:
+      - CLICKHOUSE_DB=tensorzero
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8123/ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  # ── TensorZero Gateway ───────────────────────────────────────────────────────
+
+  tensorzero:
+    image: tensorzero/gateway:latest
+    command: [ "--config-file", "/app/tensorzero.toml" ]
+    ports:
+      - "3000:3000"
+    volumes:
+      # Gateway config: the root file, or one built for your domains with
+      # scripts/build_tensorzero_config.py (set TENSORZERO_CONFIG to its path).
+      - ${TENSORZERO_CONFIG:-./tensorzero.toml}:/app/tensorzero.toml:ro
+    environment:
+      - LLM_PRIMARY_KEY=${LLM_PRIMARY_KEY}
+      - NVIDIA_API_KEY=${LLM_API_KEY}
+      - OLLAMA_API_KEY=${OLLAMA_API_KEY}
+      - TENSORZERO_CLICKHOUSE_URL=http://clickhouse:8123/tensorzero
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── TensorZero UI ────────────────────────────────────────────────────────────
+
+  tensorzero-ui:
+    image: tensorzero/ui:latest
+    ports:
+      - "4000:4000"
+    environment:
+      - TENSORZERO_GATEWAY_URL=http://tensorzero:3000
+      - TENSORZERO_UI_CLICKHOUSE_URL=http://clickhouse:8123/tensorzero
+    depends_on:
+      tensorzero:
+        condition: service_started
+      clickhouse:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── API Backend ──────────────────────────────────────────────────────────────
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - app_data:/app/data
+      - .:/app
+    environment:
+      - LLM_BASE_URL=http://tensorzero:3000/openai/v1
+      - LLM_API_KEY=tensorzero
+      - AGNO_TELEMETRY=false
+      - BYOM_DB_FILE=/app/data/byom_tokens.db
+      - BYOM_KEY_FILE=/app/data/.byom_key
+      - AGNO_DEBUG=false
+      # Tool selector calls Nvidia Nemotron directly (bypasses TensorZero override above)
+      - ROUTER_LLM_API_KEY=${ROUTER_LLM_API_KEY}
+      - ROUTER_LLM_BASE_URL=${ROUTER_LLM_BASE_URL}
+      - ROUTER_LLM_MODEL=${ROUTER_LLM_MODEL}
+      # Original non-overridden LLM values for weekly/on-demand research
+      - LLM_PRIMARY_MODEL=${LLM_MODEL}
+      - LLM_PRIMARY_BASE_URL=${LLM_BASE_URL}
+      # Embedding model for semantic search tool selection
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL}
+    depends_on:
+      - tensorzero
+    restart: unless-stopped
+  # Frontend removed — UI is now served by FastAPI at http://localhost:8000/
+
+volumes:
+  clickhouse_data:
+  app_data:

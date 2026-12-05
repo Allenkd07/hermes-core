@@ -1,0 +1,23 @@
+[
+  "DELETE /api/sessions/{session_id}",
+  "DELETE /api/sessions/{session_id}/messages/last",
+  "GET /",
+  "GET /api/example/hello",
+  "GET /api/health",
+  "GET /api/session/{session_id}",
+  "GET /api/sessions",
+  "GET /api/sessions/{session_id}/messages",
+  "GET /auth/google/callback",
+  "GET /auth/google/login",
+  "GET /auth/google/status/{session_id}",
+  "GET /docs",
+  "GET /docs/oauth2-redirect",
+  "GET /openapi.json",
+  "GET /redoc",
+  "HEAD /docs",
+  "HEAD /docs/oauth2-redirect",
+  "HEAD /openapi.json",
+  "HEAD /redoc",
+  "POST /api/chat",
+  "POST /auth/google/disconnect/{session_id}"
+]

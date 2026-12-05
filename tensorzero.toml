@@ -1,0 +1,30 @@
+[gateway]
+bind_address = "0.0.0.0:3000"
+
+[gateway.observability]
+enabled = true
+
+# ── Models ────────────────────────────────────────────────────────────────────
+
+[models.primary_llm]
+routing = ["nvidia"]
+
+[models.primary_llm.providers.nvidia]
+type = "openai"
+model_name = "openai/gpt-oss-120b"
+api_base = "https://integrate.api.nvidia.com/v1"
+api_key_location = "env::LLM_PRIMARY_KEY"
+
+[models.ollama_llm]
+routing = ["ollama"]
+
+[models.ollama_llm.providers.ollama]
+type = "openai"
+model_name = "llama3.1:8b-instruct-q4_K_M"
+api_base = "http://host.docker.internal:11434/v1"
+api_key_location = "env::OLLAMA_API_KEY"
+
+# ── Functions ─────────────────────────────────────────────────────────────────
+# None here: each domain pack defines its own in src/domains/<name>/tensorzero.toml
+# (named <domain>_<role>). Build the gateway config for your packs with
+#   python scripts/build_tensorzero_config.py

@@ -1,0 +1,4 @@
+{
+  "example_assistant": "tensorzero::function_name::example_assistant",
+  "__team__": "tensorzero::function_name::example_team"
+}

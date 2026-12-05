@@ -1,0 +1,31 @@
+services:
+
+  backend:
+    image: ${IMAGE_NAME:-hermes-core}  # built and loaded by deploy.sh
+    ports:
+      - "8000:8000"
+    env_file: .env
+    volumes:
+      - app_data:/app/data
+    environment:
+      - LLM_BASE_URL=https://openrouter.ai/api/v1
+      - LLM_MODEL=google/gemini-2.0-flash-lite-001
+      - LLM_API_KEY=${LLM_API_KEY}
+      - AGNO_TELEMETRY=false
+      - BYOM_DB_FILE=/app/data/byom_tokens.db
+      - BYOM_KEY_FILE=/app/data/.byom_key
+      - AGNO_DEBUG=false
+      - ROUTER_LLM_API_KEY=${ROUTER_LLM_API_KEY}
+      - ROUTER_LLM_BASE_URL=${ROUTER_LLM_BASE_URL}
+      - ROUTER_LLM_MODEL=${ROUTER_LLM_MODEL}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL}
+    restart: unless-stopped
+
+volumes:
+  clickhouse_data:
+  app_data:
+    # Full volume name (as listed by `docker volume ls`). Set DATA_VOLUME in .env to
+    # keep using an existing volume, e.g. one created under another project name.
+    name: ${DATA_VOLUME:-hermes_core_data}
